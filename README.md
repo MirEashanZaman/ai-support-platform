@@ -1,6 +1,6 @@
 # AI Support Platform
 
-**Live Dashboard:** [`https://ai-support-platform-dashboard.onrender.com`](https://ai-support-platform-dashboard.onrender.com) · **Live Customer Portal:** [`https://ai-support-platform-api.onrender.com/widget-demo`](https://ai-support-platform-api.onrender.com/widget-demo) · **Live OpenAPI Docs:** [`https://ai-support-platform-api.onrender.com/api-docs`](https://ai-support-platform-api.onrender.com/api-docs) · **Demo Video (YouTube):** [`https://youtu.be/4RMNgwlf0S0`](https://youtu.be/4RMNgwlf0S0)
+**Live Dashboard:** [`https://ai-support-platform-dashboard.onrender.com`](https://ai-support-platform-dashboard.onrender.com) · **Live Customer Portal:** [`https://ai-support-platform-api-w81t.onrender.com/widget-demo`](https://ai-support-platform-api-w81t.onrender.com/widget-demo) · **Live OpenAPI Docs:** [`https://ai-support-platform-api-w81t.onrender.com/api-docs`](https://ai-support-platform-api-w81t.onrender.com/api-docs) · **Demo Video (YouTube):** [`https://youtu.be/4RMNgwlf0S0`](https://youtu.be/4RMNgwlf0S0)
 
 > **Live Demo Workspaces (Neon PostgreSQL 16 + `pgvector` + `FORCE RLS`):** Switch between **Oil Supply** (`owner@oilsupply.com`) and **City Clinic** (`owner@cityclinic.com`) directly from the dashboard navbar (`Password123!`) to verify database-enforced tenant isolation live. See [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md) for deployment details.
 
