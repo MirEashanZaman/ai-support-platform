@@ -19,23 +19,24 @@
 
 ```mermaid
 flowchart TB
-    subgraph Client_Layer["Client Layer"]
-        Widget["Embeddable Widget (Shadow DOM JS, Plain fetch, XSS-safe textContent)"]
-        Dashboard["Admin & Agent Dashboard (Next.js 15, React 19, Axios + TanStack Query)"]
+    subgraph Client_Layer["Client Layer (Web · PWA · Desktop · Mobile)"]
+        Widget["Embeddable Widget (Shadow DOM JS, XSS & CSS-Injection Safe)"]
+        Dashboard["Next.js 15 Console (SSG / SSR / CSR · PWA · Motion.dev · Security Headers)"]
+        NativeApps["Dedicated Wrappers (Electron desktop/ · Capacitor mobile/)"]
     end
 
     subgraph API_Layer["NestJS 11 Modular Monolith (/backend)"]
         Gateway["REST API + Guard Layer (JWT / RBAC / @RateLimit Redis Guard / Zod)"]
         Swagger["Swagger OpenAPI (/api-docs & /api-docs-json)"]
-        WS["WebSocket Gateway (Socket.io /realtime — Tenant & Session Rooms)"]
-        RLS["Tenant RLS Transaction Manager (SET LOCAL ROLE app_tenant_user + app.current_tenant_id)"]
+        WS["WebSocket Gateway (Socket.io /realtime — JWT-Authenticated Tenant Rooms)"]
+        RLS["Tenant RLS Transaction Manager (Conditional app_tenant_user + SET LOCAL app.current_tenant_id)"]
         ChatSvc["RAG Chat Facade (Quota -> Cache -> VectorAdapter -> ClaudeAdapter + CircuitBreaker)"]
         Presence["Presence Service (Redis SET With TTL for Live Agent Online/Offline Detection)"]
-        Saga["Ingestion Saga Orchestrator (LIFO Compensating Rollback + 3x Retry + DLQ)"]
+        Saga["Ingestion Saga Orchestrator (SSRF-Protected URL Parser + LIFO Rollback + DLQ)"]
     end
 
     subgraph Data_Messaging["Data & Messaging Layer"]
-        PG[("PostgreSQL 16 + pgvector (FORCE ROW LEVEL SECURITY / Embedded PGlite Fallback)")]
+        PG[("Neon / PostgreSQL 16 + pgvector (FORCE ROW LEVEL SECURITY / Embedded PGlite Fallback)")]
         Redis[("Redis 7 (Question Cache, Rate Limits, Agent Presence Sets)")]
         RMQ[["RabbitMQ (document.ingestion.queue + document.ingestion.dlq)"]]
     end
@@ -76,12 +77,12 @@ A well-known vulnerability when combining PostgreSQL Row-Level Security with con
 
 To eliminate both failure modes by construction:
 
-1. **Non-Superuser Role + Transaction-Local Context (`SET LOCAL`):** Every tenant-scoped database operation in `RlsTransactionService` runs inside an explicit database transaction that immediately executes:
+1. **Non-Superuser Role + Transaction-Local Context (`SET LOCAL`):** Every tenant-scoped database operation in `RlsTransactionService` runs inside an explicit database transaction via `applyTenantContext(manager, tenantId)`:
    ```sql
    SET LOCAL ROLE app_tenant_user;
    SELECT set_config('app.current_tenant_id', $1, true);
    ```
-   Because the third argument `is_local` is `true`, PostgreSQL automatically resets both the role and `app.current_tenant_id` the instant the transaction commits or rolls back.
+   On managed cloud databases where the connected role is already a non-superuser without `CREATEROLE` (such as Neon `neondb_owner`), `RlsTransactionService` detects role availability once and enforces `FORCE ROW LEVEL SECURITY` directly on the non-superuser connection. Because `is_local` is `true`, PostgreSQL automatically resets `app.current_tenant_id` the instant the transaction commits or rolls back.
 2. **`FORCE ROW LEVEL SECURITY` Across All Tenant Tables:** All 6 tenant-scoped tables (`users`, `documents`, `chunks`, `conversations`, `messages`, `usage_events`) enable both `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` with policies enforcing:
    ```sql
    tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::uuid
