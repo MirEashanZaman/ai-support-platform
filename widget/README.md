@@ -2,6 +2,7 @@
 
 > **Zero-Dependency, Style-Isolated Customer Support Chat Widget (`FR-6`)**
 > Embeds onto any host website via a single `<script>` tag, rendering cited RAG answers, heuristic confidence badges, and one-click human handoff inside an isolated **Shadow DOM** boundary.
+> **Live Customer Portal:** [`https://ai-support-platform-api.onrender.com/widget-demo`](https://ai-support-platform-api.onrender.com/widget-demo)
 
 ---
 
@@ -11,12 +12,14 @@ Add the following `<script>` snippet prior to the closing `</body>` tag of any h
 
 ```html
 <script
-  src="http://localhost:4000/widget.js"
+  src="https://ai-support-platform-api.onrender.com/widget.js"
   data-tenant-key="oil-supply"
-  data-api-url="http://localhost:4000"
+  data-api-url="https://ai-support-platform-api.onrender.com"
   async
 ></script>
 ```
+
+*(For local development, replace the origin with `http://localhost:4000`.)*
 
 ### Configuration Attributes
 
@@ -25,20 +28,21 @@ Add the following `<script>` snippet prior to the closing `</body>` tag of any h
 | **`data-tenant-key`** | **Yes** | — | Public tenant identifier (e.g., `oil-supply`, `city-clinic`). Never exposes secret credentials. |
 | **`data-api-url`** | No | Script origin | Base URL of the NestJS backend serving `/chat/:tenantKey/*` endpoints. |
 
-*(Business owners can also customize the widget's display title, brand primary hex color, welcome greeting, and `allowed_origins` allowlist from the `/documents` dashboard or `PATCH /tenants/me`.)*
+*(Business owners can customize bot title, primary hex color, welcome message, and `allowed_origins` from the dashboard or `PATCH /tenants/me`.)*
 
 ---
 
 ## 2. Engineering & Security Architecture
 
-- **Complete CSS Style Isolation (Shadow DOM):** The widget mounts inside `hostElement.attachShadow({ mode: 'open' })` with `:host { all: initial }`. Host page CSS resets (such as Tailwind CSS, Bootstrap, or global `button`/`input` styles) cannot distort the widget, and widget styles never leak into the host website.
-- **Zero External Runtime Dependencies:** Implemented in pure Vanilla JavaScript (`src/widget.js`) using native browser `fetch`, `localStorage`, and DOM APIs to maintain a sub-15 KB footprint.
-- **Grounded Citations & Confidence Transparency:** Every AI response displays clickable **`Source: <Document Name>`** citation pills alongside a **`Confidence: <0-100>%`** badge or an **`Escalated to human agent`** status indicator.
-- **Seamless Human Handoff & Live Polling:** Customers can click **`Talk to human`** at any point (or trigger automatic escalation on low-confidence queries). Once escalated (`waiting` → `human`), the widget polls `/chat/:tenantKey/conversations/:id/messages` so real-time human agent replies appear smoothly in the chat stream.
-- **XSS-Safe by Construction:** All customer inputs, bot answers, agent replies, and citation labels are rendered strictly via `element.textContent` — never `innerHTML`.
+- **Complete CSS Style Isolation (Shadow DOM):** Mounts inside `hostElement.attachShadow({ mode: 'open' })` with `:host { all: initial }`, preventing host CSS (Tailwind, Bootstrap, resets) from breaking the widget and vice versa.
+- **Zero External Runtime Dependencies:** Pure Vanilla JavaScript (`src/widget.js`) using native `fetch`, `localStorage`, and DOM APIs (~14 KB).
+- **XSS-Safe & CSS-Injection-Safe by Construction:** All user messages, bot answers, agent replies, and citation labels are rendered strictly via `element.textContent` (never `innerHTML`), and `primaryColor` is validated against `/^#[0-9a-fA-F]{3,8}$/` before stylesheet interpolation.
+- **Cross-Origin Safe Delivery:** Served by NestJS at `/widget.js` with `Cross-Origin-Resource-Policy: cross-origin` and `Cache-Control: public, max-age=300` so external domains can load it cleanly under strict browser CORP policies.
+- **Seamless Human Handoff:** Clicking **`Talk to human`** (or triggering a low-confidence escalation) transitions the conversation to `waiting` -> `human` and polls `/chat/:tenantKey/conversations/:id/messages` for live agent replies.
 
 ---
 
 ## 3. Live Demo Environment
 
-Open `http://localhost:4000/widget-demo` (or [`widget/demo.html`](./demo.html)) in any browser while the backend is running on `http://localhost:4000` (or launch via `run.bat` and click **`Customer Widget Demo`** in the dashboard navbar) to interact with the widget and its 6 one-click test scenarios inside a sample **Oil Supply & Delivery Management Portal**.
+- **Live Hosted Portal:** [`https://ai-support-platform-api.onrender.com/widget-demo`](https://ai-support-platform-api.onrender.com/widget-demo)
+- **Local Portal:** `http://localhost:4000/widget-demo` (or [`widget/demo.html`](./demo.html)) with 6 one-click test scenarios for **Oil Supply**.
