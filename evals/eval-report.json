@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-19T11:54:35.421Z",
+  "generatedAt": "2026-12-01T17:49:28.670Z",
   "evalMode": "offline_deterministic_ci_retriever (104 self-written benchmark questions)",
   "totalQuestions": 104,
   "metrics": {
@@ -9,8 +9,8 @@
     "targetMaxHallucinationPercent": 5,
     "unanswerableEscalationRatePercent": 100,
     "targetEscalationPercent": 90,
-    "medianFirstResponseTimeMs": 0.08,
-    "p95FirstResponseTimeMs": 0.29,
+    "medianFirstResponseTimeMs": 0.1,
+    "p95FirstResponseTimeMs": 0.42,
     "targetMaxResponseTimeMs": 3000
   },
   "passedAllTargets": true,
