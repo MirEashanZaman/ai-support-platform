@@ -1,0 +1,16 @@
+{
+  "appId": "com.aisupportplatform.app",
+  "appName": "AI Support Platform",
+  "webDir": "www",
+  "server": {
+    "url": "https://ai-support-platform-dashboard.onrender.com",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#141415"
+  },
+  "ios": {
+    "backgroundColor": "#141415",
+    "contentInset": "automatic"
+  }
+}
