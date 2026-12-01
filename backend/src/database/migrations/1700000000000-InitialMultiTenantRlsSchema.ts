@@ -131,13 +131,13 @@ export class InitialMultiTenantRlsSchema1700000000000 implements MigrationInterf
         IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'app_tenant_user') THEN
           CREATE ROLE app_tenant_user WITH LOGIN PASSWORD 'app_tenant_password' NOSUPERUSER NOCREATEDB NOCREATEROLE;
         END IF;
+        GRANT USAGE ON SCHEMA public TO app_tenant_user;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_tenant_user;
+      EXCEPTION
+        WHEN insufficient_privilege THEN
+          NULL;
       END
       $$;
-    `);
-
-    await queryRunner.query(`
-      GRANT USAGE ON SCHEMA public TO app_tenant_user;
-      GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_tenant_user;
     `);
 
     for (const table of TENANT_SCOPED_TABLES) {
