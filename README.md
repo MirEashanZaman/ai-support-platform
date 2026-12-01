@@ -16,8 +16,8 @@
 
 ## 1. Quick Start
 
-### Option A: One-Click Windows Launcher (`run.bat`)
-Double-click **`run.bat`** in the root folder. It automatically creates `.env`, starts Docker (`pgvector`, `Redis`, `RabbitMQ`) or falls back to the built-in **Embedded PostgreSQL 16 + `pgvector` + RLS (`PGlite`)** engine if Docker Desktop is offline, seeds the **Oil Supply** and **City Clinic** demo tenants (`DEMO_MODE=true`), starts the **Backend (`http://localhost:4000`)** and **Next.js Dashboard (`http://localhost:3000`)**, and opens the Dashboard in a single browser tab (with top-bar links to the **Customer Widget Demo** at `http://localhost:4000/widget-demo` and **OpenAPI Docs** at `http://localhost:4000/api-docs`).
+### Option A: One-Click Local Launchers (`run.bat` for Windows · `run.sh` for macOS/Linux)
+Double-click **`run.bat`** on Windows or run **`./run.sh`** on macOS/Linux. Both scripts automatically create `.env`, start Docker (`pgvector`, `Redis`, `RabbitMQ`) or fall back to the built-in **Embedded PostgreSQL 16 + `pgvector` + RLS (`PGlite`)** engine if Docker Desktop is offline, seed the **Oil Supply** and **City Clinic** demo tenants (`DEMO_MODE=true`), start the **Backend (`http://localhost:4000`)** and **Next.js Dashboard (`http://localhost:3000`)**, and open the Dashboard in a browser tab.
 
 ### Option B: Manual CLI Setup
 ```bash
@@ -77,8 +77,10 @@ Full evaluation artifacts: [`evals/EVAL_REPORT.md`](./evals/EVAL_REPORT.md) and 
    - Upload a `.pdf`, `.md`, or `.txt` file (max 10 MB) or add a web URL. Watch the RabbitMQ Ingestion Saga (`SagaOrchestrator` with LIFO compensating rollback) transition the document `Uploaded` → `Processing` → `Ready` in `pgvector`, click **`View Indexed Text`** to inspect the extracted chunks (`Chunk #1`, `Chunk #2`, ...), and use the inline **`Test Ask AI`** box to query your uploaded document immediately.
 4. **Inspect Analytics & Quotas (`http://localhost:3000/analytics`):**
    - View Total Chats, Bot-Resolved vs. Escalated ratio, Average Response Time (`ms`), Monthly Message Quota (`used / 1000`), Top Questions, and Unanswered Questions.
-5. **Verify Multi-Tenant Isolation (`http://localhost:3000/login`):**
-   - Click **`Try Demo: City Clinic`** to switch workspaces and verify that PostgreSQL `FORCE ROW LEVEL SECURITY` isolates all documents, vectors, chats, and analytics.
+5. **Verify Multi-Tenant Isolation (1-Click Navbar Switcher or `/login`):**
+   - Switch between **`Oil Supply`** and **`City Clinic`** directly from the top navbar workspace switcher (or `/login`) and verify that PostgreSQL `FORCE ROW LEVEL SECURITY` isolates all documents, vectors, chats, and analytics immediately.
+6. **Install as a Standalone App (`/apps`):**
+   - Open [`/apps`](https://ai-support-platform-dashboard.onrender.com/apps) to install the PWA in one click on Windows, macOS, Linux, Android, or iOS, or build the dedicated Electron desktop (`desktop/`) and Capacitor mobile (`mobile/`) packages.
 
 ---
 
@@ -101,13 +103,19 @@ ai-support-platform/
 ├── backend/
 ├── dashboard/
 ├── widget/
+├── desktop/
+├── mobile/
 ├── shared/
 ├── evals/
 ├── docs/
 ├── docker-compose.yml
+├── render.yaml
+├── run.bat
+├── run.sh
 └── .github/workflows/
 ```
 
+- [**Live Cloud Deployment Guide (Render Blueprint + Neon pgvector + Vercel)**](./docs/DEPLOYMENT.md)
 - [**Setup Guide & Product Requirements Document (PRD)**](./docs/PRD.md)
 - [**Technical Decisions: Stack, Cybersecurity & Design Patterns**](./docs/TECH_DECISIONS.md)
 - [**Security Testing Plan: SAST, SCA, Secrets, Container & Passive DAST**](./docs/SECURITY_TESTING_PLAN.md)
