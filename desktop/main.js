@@ -12,11 +12,11 @@ function buildOfflinePage(targetUrl) {
   <meta charset="UTF-8" />
   <title>AI Support Platform — Reconnecting</title>
   <style>
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #141415; color: #f4f4f5; display: grid; place-items: center; min-height: 100vh; }
-    .box { max-width: 420px; padding: 28px; border-radius: 12px; background: #1b1b1e; border: 1px solid #27272a; }
-    h1 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
-    p { margin: 0 0 18px; font-size: 14px; color: #a1a1aa; line-height: 1.5; }
-    a { display: inline-block; padding: 9px 16px; border-radius: 8px; background: #1d4ed8; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 500; }
+    body { margin: 0; font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #141415; color: #ededed; display: grid; place-items: center; min-height: 100vh; }
+    .box { max-width: 420px; padding: 24px; border-radius: 10px; background: #1b1b1d; border: 1px solid rgba(237, 237, 237, 0.1); }
+    h1 { margin: 0 0 8px; font-size: 16px; font-weight: 500; }
+    p { margin: 0 0 16px; font-size: 14px; color: #a1a1a6; line-height: 1.5; }
+    a { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 8px; background: #1d4ed8; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 500; }
   </style>
 </head>
 <body>
