@@ -175,6 +175,9 @@ export default function ArchitectureStaticPage() {
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <span className="sig-tag sig-tag-positive">/architecture</span>
+              <Link href="/apps" className="sig-tag">
+                /apps
+              </Link>
               <span className="sig-tag">/login</span>
               <span className="sig-tag">/signup</span>
             </div>
@@ -259,7 +262,7 @@ export default function ArchitectureStaticPage() {
                 alignItems: 'center',
                 flexWrap: 'wrap',
                 gap: 12,
-                padding: '12px 14px',
+                padding: '12px 16px',
                 borderRadius: 8,
                 background: 'var(--bg-page)',
                 border: '1px solid var(--border-hairline)',
