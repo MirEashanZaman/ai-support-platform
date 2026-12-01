@@ -104,18 +104,11 @@ export class DemoTenantsBootstrapService implements OnApplicationBootstrap {
       const defaultPasswordHash = await hashSecret('Password123!');
 
       for (const dataset of datasets) {
+        const ownerEmail = `owner@${dataset.tenantKey.replace(/-/g, '')}.com`;
         let tenant = await tenantRepo.findOne({
           where: { tenantKey: dataset.tenantKey },
         });
-        if (tenant) {
-          const existingUsers = await this.rlsTransaction.runWithTenant(
-            tenant.id,
-            async (manager) => manager.getRepository(UserEntity).count(),
-          );
-          if (existingUsers > 0) {
-            continue;
-          }
-        } else {
+        if (!tenant) {
           tenant = await tenantRepo.save(
             tenantRepo.create({
               name: dataset.tenantName,
@@ -133,151 +126,168 @@ export class DemoTenantsBootstrapService implements OnApplicationBootstrap {
           );
         }
 
-        await this.rlsTransaction.runWithTenant(tenant.id, async (manager) => {
-          const userRepo = manager.getRepository(UserEntity);
-          await userRepo.save(
-            userRepo.create({
-              tenantId: tenant.id,
-              email: `owner@${dataset.tenantKey.replace('-', '')}.com`,
-              passwordHash: defaultPasswordHash,
-              role: Role.OWNER,
-            }),
-          );
-        });
-
-        for (const docSpec of dataset.documents) {
-          const createdDoc = await this.rlsTransaction.runWithTenant(
-            tenant.id,
-            async (manager) => {
-              const docRepo = manager.getRepository(DocumentEntity);
-              return docRepo.save(
-                docRepo.create({
+        const existingState = await this.rlsTransaction.runWithTenant(
+          tenant.id,
+          async (manager) => {
+            const userRepo = manager.getRepository(UserEntity);
+            const owner = await userRepo.findOne({
+              where: { email: ownerEmail },
+            });
+            if (!owner) {
+              await userRepo.save(
+                userRepo.create({
                   tenantId: tenant.id,
-                  name: docSpec.name,
-                  type: docSpec.type as DocumentType,
-                  status: DocumentStatus.UPLOADED,
+                  email: ownerEmail,
+                  passwordHash: defaultPasswordHash,
+                  role: Role.OWNER,
                 }),
               );
-            },
-          );
+            }
+            const docCount = await manager.getRepository(DocumentEntity).count();
+            const convCount = await manager
+              .getRepository(ConversationEntity)
+              .count();
+            return { docCount, convCount };
+          },
+        );
 
-          const fullText = docSpec.chunks.map((c) => c.content).join('\n\n');
-          await this.ingestionSaga.execute({
-            tenantId: tenant.id,
-            documentId: createdDoc.id,
-            type: docSpec.type as DocumentType,
-            rawText: fullText,
-            attempt: 1,
+        if (existingState.docCount === 0) {
+          for (const docSpec of dataset.documents) {
+            const createdDoc = await this.rlsTransaction.runWithTenant(
+              tenant.id,
+              async (manager) => {
+                const docRepo = manager.getRepository(DocumentEntity);
+                return docRepo.save(
+                  docRepo.create({
+                    tenantId: tenant.id,
+                    name: docSpec.name,
+                    type: docSpec.type as DocumentType,
+                    status: DocumentStatus.UPLOADED,
+                  }),
+                );
+              },
+            );
+
+            const fullText = docSpec.chunks.map((c) => c.content).join('\n\n');
+            await this.ingestionSaga.execute({
+              tenantId: tenant.id,
+              documentId: createdDoc.id,
+              type: docSpec.type as DocumentType,
+              rawText: fullText,
+              attempt: 1,
+            });
+          }
+        }
+
+        if (existingState.convCount === 0) {
+          await this.rlsTransaction.runWithTenant(tenant.id, async (manager) => {
+            const convRepo = manager.getRepository(ConversationEntity);
+            const msgRepo = manager.getRepository(MessageEntity);
+            const usageRepo = manager.getRepository(UsageEventEntity);
+
+            const escalatedConv = await convRepo.save(
+              convRepo.create({
+                tenantId: tenant.id,
+                customerSession:
+                  dataset.tenantKey === 'oil-supply'
+                    ? 'dealer-dhaka-depot-01'
+                    : 'patient-icu-inquiry-01',
+                status: ConversationStatus.WAITING,
+              }),
+            );
+
+            const customerEscalatedQuestion =
+              dataset.tenantKey === 'oil-supply'
+                ? 'Hello, I need an urgent custom dispatch of 25,000 liters of diesel to Gazipur tonight. Can a human agent confirm tanker availability?'
+                : 'Hello, I need to speak to a human representative regarding an urgent ICU transfer.';
+
+            await msgRepo.save(
+              msgRepo.create({
+                tenantId: tenant.id,
+                conversationId: escalatedConv.id,
+                sender: MessageSender.CUSTOMER,
+                content: customerEscalatedQuestion,
+                citations: [],
+              }),
+            );
+
+            await msgRepo.save(
+              msgRepo.create({
+                tenantId: tenant.id,
+                conversationId: escalatedConv.id,
+                sender: MessageSender.BOT,
+                content:
+                  "I'm connecting you with a human support agent right away to assist with your request.",
+                citations: [],
+                confidence: 1.0,
+              }),
+            );
+
+            const resolvedConv = await convRepo.save(
+              convRepo.create({
+                tenantId: tenant.id,
+                customerSession:
+                  dataset.tenantKey === 'oil-supply'
+                    ? 'customer-ctg-02'
+                    : 'patient-opd-02',
+                status: ConversationStatus.BOT,
+              }),
+            );
+
+            await msgRepo.save(
+              msgRepo.create({
+                tenantId: tenant.id,
+                conversationId: resolvedConv.id,
+                sender: MessageSender.CUSTOMER,
+                content:
+                  dataset.tenantKey === 'oil-supply'
+                    ? 'What is the minimum bulk diesel order quantity?'
+                    : 'What is the general physician consultation fee?',
+                citations: [],
+              }),
+            );
+
+            await msgRepo.save(
+              msgRepo.create({
+                tenantId: tenant.id,
+                conversationId: resolvedConv.id,
+                sender: MessageSender.BOT,
+                content:
+                  dataset.tenantKey === 'oil-supply'
+                    ? 'Minimum bulk diesel order is 500 liters. Orders below 500 liters must be picked up directly from a retail dealer station.'
+                    : 'General physician consultation fee is 800 BDT, and specialist cardiology or neurology consultation fee is 1,500 BDT.',
+                citations: [],
+                confidence: 0.94,
+              }),
+            );
+
+            await usageRepo.save(
+              usageRepo.create({
+                tenantId: tenant.id,
+                type: 'chat_message',
+                metadata: {
+                  conversationId: escalatedConv.id,
+                  responseTimeMs: 320,
+                  escalated: true,
+                },
+              }),
+            );
+            await usageRepo.save(
+              usageRepo.create({
+                tenantId: tenant.id,
+                type: 'chat_message',
+                metadata: {
+                  conversationId: resolvedConv.id,
+                  responseTimeMs: 280,
+                  escalated: false,
+                },
+              }),
+            );
           });
         }
 
-        await this.rlsTransaction.runWithTenant(tenant.id, async (manager) => {
-          const convRepo = manager.getRepository(ConversationEntity);
-          const msgRepo = manager.getRepository(MessageEntity);
-          const usageRepo = manager.getRepository(UsageEventEntity);
-
-          const escalatedConv = await convRepo.save(
-            convRepo.create({
-              tenantId: tenant.id,
-              customerSession:
-                dataset.tenantKey === 'oil-supply'
-                  ? 'dealer-dhaka-depot-01'
-                  : 'patient-icu-inquiry-01',
-              status: ConversationStatus.WAITING,
-            }),
-          );
-
-          const customerEscalatedQuestion =
-            dataset.tenantKey === 'oil-supply'
-              ? 'Hello, I need an urgent custom dispatch of 25,000 liters of diesel to Gazipur tonight. Can a human agent confirm tanker availability?'
-              : 'Hello, I need to speak to a human representative regarding an urgent ICU transfer.';
-
-          await msgRepo.save(
-            msgRepo.create({
-              tenantId: tenant.id,
-              conversationId: escalatedConv.id,
-              sender: MessageSender.CUSTOMER,
-              content: customerEscalatedQuestion,
-              citations: [],
-            }),
-          );
-
-          await msgRepo.save(
-            msgRepo.create({
-              tenantId: tenant.id,
-              conversationId: escalatedConv.id,
-              sender: MessageSender.BOT,
-              content:
-                "I'm connecting you with a human support agent right away to assist with your request.",
-              citations: [],
-              confidence: 1.0,
-            }),
-          );
-
-          const resolvedConv = await convRepo.save(
-            convRepo.create({
-              tenantId: tenant.id,
-              customerSession:
-                dataset.tenantKey === 'oil-supply'
-                  ? 'customer-ctg-02'
-                  : 'patient-opd-02',
-              status: ConversationStatus.BOT,
-            }),
-          );
-
-          await msgRepo.save(
-            msgRepo.create({
-              tenantId: tenant.id,
-              conversationId: resolvedConv.id,
-              sender: MessageSender.CUSTOMER,
-              content:
-                dataset.tenantKey === 'oil-supply'
-                  ? 'What is the minimum bulk diesel order quantity?'
-                  : 'What is the general physician consultation fee?',
-              citations: [],
-            }),
-          );
-
-          await msgRepo.save(
-            msgRepo.create({
-              tenantId: tenant.id,
-              conversationId: resolvedConv.id,
-              sender: MessageSender.BOT,
-              content:
-                dataset.tenantKey === 'oil-supply'
-                  ? 'Minimum bulk diesel order is 500 liters. Orders below 500 liters must be picked up directly from a retail dealer station.'
-                  : 'General physician consultation fee is 800 BDT, and specialist cardiology or neurology consultation fee is 1,500 BDT.',
-              citations: [],
-              confidence: 0.94,
-            }),
-          );
-
-          await usageRepo.save(
-            usageRepo.create({
-              tenantId: tenant.id,
-              type: 'chat_message',
-              metadata: {
-                conversationId: escalatedConv.id,
-                responseTimeMs: 320,
-                escalated: true,
-              },
-            }),
-          );
-          await usageRepo.save(
-            usageRepo.create({
-              tenantId: tenant.id,
-              type: 'chat_message',
-              metadata: {
-                conversationId: resolvedConv.id,
-                responseTimeMs: 280,
-                escalated: false,
-              },
-            }),
-          );
-        });
-
         this.logger.log(
-          `Auto-seeded demo tenant "${dataset.tenantName}" (tenantKey: ${dataset.tenantKey}, login: owner@${dataset.tenantKey.replace('-', '')}.com / Password123!)`,
+          `Verified demo tenant "${dataset.tenantName}" (tenantKey: ${dataset.tenantKey}, login: ${ownerEmail} / Password123!)`,
         );
       }
     } catch (err) {
