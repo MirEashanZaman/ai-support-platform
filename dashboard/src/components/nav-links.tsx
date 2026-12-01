@@ -1,11 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'motion/react';
 import {
   BarChart3,
+  Building2,
   FileText,
   Globe,
   Inbox,
@@ -16,6 +17,11 @@ import {
 } from 'lucide-react';
 import { SPRING_SNAPPY } from './motion-primitives';
 import { getApiBaseUrl } from '../lib/api-url';
+import {
+  getStoredTenantInfo,
+  isDemoModeEnabled,
+  switchDemoTenant,
+} from '../lib/api-client';
 
 const API_BASE_URL = getApiBaseUrl();
 
@@ -31,6 +37,29 @@ const NAV_ITEMS = [
 
 export default function NavLinks() {
   const pathname = usePathname();
+  const [tenantKey, setTenantKey] = useState<'oil-supply' | 'city-clinic'>('oil-supply');
+  const [switching, setSwitching] = useState(false);
+  const demoMode = isDemoModeEnabled();
+
+  useEffect(() => {
+    const info = getStoredTenantInfo();
+    if (info.tenantKey === 'city-clinic' || info.tenantKey === 'oil-supply') {
+      setTenantKey(info.tenantKey);
+    }
+  }, []);
+
+  async function handleTenantChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    const nextKey = e.target.value as 'oil-supply' | 'city-clinic';
+    if (nextKey === tenantKey || switching) return;
+    setSwitching(true);
+    const ok = await switchDemoTenant(nextKey);
+    if (ok) {
+      setTenantKey(nextKey);
+      window.location.reload();
+    } else {
+      setSwitching(false);
+    }
+  }
 
   return (
     <nav className="app-nav" aria-label="Primary navigation">
@@ -62,6 +91,21 @@ export default function NavLinks() {
           </Link>
         );
       })}
+      {demoMode && (
+        <label className="app-tenant-switcher" title="Switch demo tenant workspace (PostgreSQL RLS)">
+          <Building2 size={14} strokeWidth={1.6} />
+          <select
+            aria-label="Active tenant workspace"
+            value={tenantKey}
+            disabled={switching}
+            onChange={handleTenantChange}
+            className="app-tenant-select"
+          >
+            <option value="oil-supply">Oil Supply</option>
+            <option value="city-clinic">City Clinic</option>
+          </select>
+        </label>
+      )}
       <Link href="/signup" className="app-nav-cta">
         <Plus size={14} strokeWidth={2} style={{ marginRight: 5 }} />
         <span>New workspace</span>
