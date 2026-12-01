@@ -63,11 +63,7 @@ export class AuthService {
       });
       const savedTenant = await tenantRepo.save(tenant);
 
-      await manager.query(`SET LOCAL ROLE app_tenant_user;`);
-      await manager.query(
-        `SELECT set_config('app.current_tenant_id', $1, true);`,
-        [savedTenant.id],
-      );
+      await this.rlsTransaction.applyTenantContext(manager, savedTenant.id);
 
       const userRepo = manager.getRepository(UserEntity);
       const user = userRepo.create({
