@@ -43,10 +43,11 @@ function normalizeExternalUrl(value: string | undefined, fallback: string): stri
   const raw = (value || fallback).trim().replace(/\/+$/, '');
   if (!raw) return fallback;
   if (/^https?:\/\//i.test(raw)) return raw;
-  const protocol = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(raw)
-    ? 'http://'
-    : 'https://';
-  return `${protocol}${raw}`;
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(raw)) {
+    return `http://${raw}`;
+  }
+  const host = raw.includes('.') ? raw : `${raw}.onrender.com`;
+  return `https://${host}`;
 }
 
 @ApiExcludeController()
