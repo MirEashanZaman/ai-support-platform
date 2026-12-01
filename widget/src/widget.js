@@ -20,8 +20,15 @@
     }
   }
 
+  function sanitizeHexColor(value) {
+    if (typeof value === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(value.trim())) {
+      return value.trim();
+    }
+    return '#1d4ed8';
+  }
+
   function createWidgetStyles(primaryColor) {
-    var color = primaryColor || '#1d4ed8';
+    var color = sanitizeHexColor(primaryColor);
     return [
       ':host { all: initial; font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; color: #171717; }',
       '* { box-sizing: border-box; }',
