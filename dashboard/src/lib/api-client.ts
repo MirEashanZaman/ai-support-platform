@@ -205,6 +205,40 @@ export async function ensureDemoSession(): Promise<{
   return { accessToken: null, tenantId: null, tenantKey: 'oil-supply' };
 }
 
+const DEMO_TENANT_CREDENTIALS: Record<string, { email: string; password: string }> = {
+  'oil-supply': { email: 'owner@oilsupply.com', password: 'Password123!' },
+  'city-clinic': { email: 'owner@cityclinic.com', password: 'Password123!' },
+};
+
+export async function switchDemoTenant(
+  tenantKey: 'oil-supply' | 'city-clinic',
+): Promise<boolean> {
+  const creds = DEMO_TENANT_CREDENTIALS[tenantKey];
+  if (!creds) return false;
+  try {
+    setAccessToken(null);
+    const res = await axios.post(
+      `${API_BASE_URL}/auth/login`,
+      {
+        email: creds.email,
+        password: creds.password,
+        tenantKey,
+      },
+      { withCredentials: true },
+    );
+    const token: string | undefined = res.data?.accessToken;
+    const tId: string | undefined = res.data?.tenant?.id;
+    const tKey: string | undefined = res.data?.tenant?.tenantKey;
+    if (token) {
+      setAccessToken(token, tId, tKey || tenantKey);
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
