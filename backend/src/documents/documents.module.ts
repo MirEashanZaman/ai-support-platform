@@ -170,7 +170,7 @@ export class DocumentsService {
       attempt: 1,
     });
 
-    if (fileBuffer || validated.rawContent) {
+    if (fileBuffer || validated.rawContent || validated.sourceUrl) {
       await this.ingestionSaga.execute({
         tenantId,
         documentId: doc.id,
