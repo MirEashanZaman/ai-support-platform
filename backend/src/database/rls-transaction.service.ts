@@ -26,6 +26,19 @@ export class RlsTransactionService {
     return this.hasAppTenantRole;
   }
 
+  async applyTenantContext(
+    manager: EntityManager,
+    tenantId: string,
+  ): Promise<void> {
+    if (await this.ensureRoleChecked(manager)) {
+      await manager.query(`SET LOCAL ROLE app_tenant_user;`);
+    }
+    await manager.query(
+      `SELECT set_config('app.current_tenant_id', $1, true);`,
+      [tenantId],
+    );
+  }
+
   async runWithTenant<T>(
     tenantId: string,
     callback: (manager: EntityManager) => Promise<T>,
@@ -35,13 +48,7 @@ export class RlsTransactionService {
     }
 
     return this.dataSource.transaction(async (manager) => {
-      if (await this.ensureRoleChecked(manager)) {
-        await manager.query(`SET LOCAL ROLE app_tenant_user;`);
-      }
-      await manager.query(
-        `SELECT set_config('app.current_tenant_id', $1, true);`,
-        [tenantId],
-      );
+      await this.applyTenantContext(manager, tenantId);
       return callback(manager);
     });
   }
