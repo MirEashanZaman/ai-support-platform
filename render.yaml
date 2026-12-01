@@ -4,27 +4,40 @@ services:
     runtime: node
     rootDir: backend
     plan: free
-    buildCommand: npm install && npm run build
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm run start:prod
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
-        value: development
-      - key: PORT
-        value: "4000"
+        value: production
       - key: DEMO_MODE
         value: "true"
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
+      - key: PUBLIC_API_URL
+        fromService:
+          type: web
+          name: ai-support-platform-api
+          property: host
+      - key: PUBLIC_DASHBOARD_URL
+        fromService:
+          type: web
+          name: ai-support-platform-dashboard
+          property: host
+      - key: FRONTEND_URL
+        fromService:
+          type: web
+          name: ai-support-platform-dashboard
+          property: host
 
   - type: web
     name: ai-support-platform-dashboard
     runtime: node
     rootDir: dashboard
     plan: free
-    buildCommand: npm install && npm run build
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm run start
     envVars:
       - key: NODE_ENV
@@ -32,4 +45,7 @@ services:
       - key: NEXT_PUBLIC_DEMO_MODE
         value: "true"
       - key: NEXT_PUBLIC_API_URL
-        sync: false
+        fromService:
+          type: web
+          name: ai-support-platform-api
+          property: host
