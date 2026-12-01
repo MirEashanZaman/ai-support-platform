@@ -93,14 +93,14 @@ export function NavInstallButton() {
       onClick={() => void triggerInstall()}
       className="app-nav-link"
       style={{
-        background: 'rgba(29, 78, 216, 0.2)',
-        border: '1px solid rgba(59, 130, 246, 0.35)',
-        color: '#f4f4f5',
+        background: 'var(--bg-nav-hover)',
+        border: '1px solid rgba(255, 255, 255, 0.12)',
+        color: 'var(--text-on-dark)',
         cursor: 'pointer',
       }}
       title="Install AI Support Platform as a standalone app"
     >
-      <Download size={14} strokeWidth={1.8} />
+      <Download size={14} strokeWidth={1.5} />
       <span>Install app</span>
     </button>
   );
@@ -114,16 +114,16 @@ export function AppsInstallCardButton() {
   async function handleClick() {
     const result = await triggerInstall();
     if (result === 'accepted') {
-      setStatusMessage('App installed on your device.');
+      setStatusMessage('App installed on this device');
     } else if (result === 'dismissed') {
-      setStatusMessage('Install prompt dismissed. You can install any time.');
+      setStatusMessage('Install prompt dismissed');
     } else if (isIos) {
       setStatusMessage(
-        'On iOS Safari: tap the Share button, then select Add to Home Screen.',
+        'On iOS Safari: tap Share, then select Add to Home Screen',
       );
     } else {
       setStatusMessage(
-        'Use your browser address bar Install icon (Chrome/Edge) or menu -> Install App.',
+        'Use your browser address bar install icon or browser menu to install',
       );
     }
   }
@@ -131,21 +131,21 @@ export function AppsInstallCardButton() {
   if (isInstalled) {
     return (
       <div className="sig-meta" style={{ color: 'var(--positive)' }}>
-        <CheckCircle2 size={15} strokeWidth={1.8} />
+        <CheckCircle2 size={15} strokeWidth={1.5} />
         <span>Installed and running in standalone app mode</span>
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'grid', gap: 10 }}>
+    <div style={{ display: 'grid', gap: 12 }}>
       <div>
         <button
           type="button"
           onClick={() => void handleClick()}
           className="btn btn-primary"
         >
-          <Download size={15} strokeWidth={1.8} />
+          <Download size={15} strokeWidth={1.5} />
           <span>
             {canPromptInstall ? 'Install app now' : 'Install web app'}
           </span>
