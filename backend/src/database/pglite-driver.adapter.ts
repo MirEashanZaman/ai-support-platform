@@ -5,24 +5,35 @@ import { Client } from 'pg';
 const logger = new Logger('PGliteFallbackDriver');
 
 export interface PostgresCheckParams {
+  connectionString?: string;
   host: string;
   port: number;
   user: string;
   password?: string;
   database: string;
+  ssl?: boolean;
 }
 
 export async function canConnectToPostgresWithVector(
   params: PostgresCheckParams,
 ): Promise<boolean> {
-  const client = new Client({
-    host: params.host,
-    port: params.port,
-    user: params.user,
-    password: params.password,
-    database: params.database,
-    connectionTimeoutMillis: 1000,
-  });
+  const client = new Client(
+    params.connectionString
+      ? {
+          connectionString: params.connectionString,
+          ssl: params.ssl ? { rejectUnauthorized: false } : undefined,
+          connectionTimeoutMillis: 2500,
+        }
+      : {
+          host: params.host,
+          port: params.port,
+          user: params.user,
+          password: params.password,
+          database: params.database,
+          ssl: params.ssl ? { rejectUnauthorized: false } : undefined,
+          connectionTimeoutMillis: 1000,
+        },
+  );
 
   try {
     await client.connect();
