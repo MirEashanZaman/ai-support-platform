@@ -37,6 +37,7 @@ const logger = new Logger('DatabaseModule');
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: async (config: ConfigService) => {
+        const databaseUrl = config.get<string>('DATABASE_URL');
         const host = config.get<string>('DATABASE_HOST', 'localhost');
         const port = config.get<number>('DATABASE_PORT', 5432);
         const username = config.get<string>('DATABASE_USER', 'postgres');
@@ -46,15 +47,22 @@ const logger = new Logger('DatabaseModule');
           'ai_support_platform',
         );
         const isTest = config.get<string>('NODE_ENV') === 'test';
+        const useSsl = Boolean(
+          databaseUrl &&
+            !databaseUrl.includes('localhost') &&
+            !databaseUrl.includes('127.0.0.1'),
+        );
 
         const externalReady =
           !isTest &&
           (await canConnectToPostgresWithVector({
+            connectionString: databaseUrl,
             host,
             port,
             user: username,
             password,
             database,
+            ssl: useSsl,
           }));
 
         let customDriver: { Pool: any } | undefined;
@@ -68,11 +76,18 @@ const logger = new Logger('DatabaseModule');
 
         return {
           type: 'postgres',
-          host,
-          port,
-          username,
-          password,
-          database,
+          ...(externalReady && databaseUrl
+            ? {
+                url: databaseUrl,
+                ssl: useSsl ? { rejectUnauthorized: false } : undefined,
+              }
+            : {
+                host,
+                port,
+                username,
+                password,
+                database,
+              }),
           driver: customDriver,
           entities: ALL_ENTITIES,
           migrations: [InitialMultiTenantRlsSchema1700000000000],
