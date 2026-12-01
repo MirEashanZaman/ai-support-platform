@@ -10,6 +10,9 @@ export const envSchema = z.object({
     .default('true')
     .transform((val) => val === 'true'),
   FRONTEND_URL: z.string().default('http://localhost:3000'),
+  PUBLIC_API_URL: z.string().optional(),
+  PUBLIC_DASHBOARD_URL: z.string().optional(),
+  DATABASE_URL: z.string().optional(),
   DATABASE_HOST: z.string().default('localhost'),
   DATABASE_PORT: z.coerce.number().int().positive().default(5432),
   DATABASE_USER: z.string().default('postgres'),
