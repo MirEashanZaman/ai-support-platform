@@ -1,4 +1,5 @@
 import { io, Socket } from 'socket.io-client';
+import { getAccessToken } from './api-client';
 import { getApiBaseUrl } from './api-url';
 
 const REALTIME_URL = `${getApiBaseUrl()}/realtime`;
@@ -20,9 +21,11 @@ export function connectTenantInboxSocket(
   tenantId: string,
   handlers: InboxRealtimeHandlers,
 ): Socket {
+  const token = getAccessToken();
   const socket = io(REALTIME_URL, {
     transports: ['websocket', 'polling'],
     withCredentials: true,
+    auth: token ? { token } : undefined,
   });
 
   socket.on('connect', () => {
