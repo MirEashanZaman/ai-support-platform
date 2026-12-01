@@ -91,19 +91,22 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.authService.logout(user.tenantId, user.userId);
+    const isProd = process.env.NODE_ENV === 'production';
     res.clearCookie(REFRESH_COOKIE_NAME, {
       httpOnly: true,
-      sameSite: 'strict',
+      secure: isProd,
+      sameSite: isProd ? 'none' : 'lax',
       path: '/auth',
     });
     return { message: 'Logged out successfully' };
   }
 
   private setRefreshCookie(res: Response, refreshToken: string): void {
+    const isProd = process.env.NODE_ENV === 'production';
     res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      secure: isProd,
+      sameSite: isProd ? 'none' : 'lax',
       path: '/auth',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
