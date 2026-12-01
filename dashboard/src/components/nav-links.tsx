@@ -34,7 +34,7 @@ const NAV_ITEMS = [
   { href: '/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/architecture', label: 'Architecture', icon: Layers },
   { href: '/apps', label: 'Apps', icon: Download },
-  { href: `${API_BASE_URL}/widget-demo`, label: 'Customer portal', icon: Globe },
+  { href: '__PORTAL__', label: 'Customer portal', icon: Globe },
   { href: '/login', label: 'Sign in', icon: LogIn },
 ];
 
@@ -68,16 +68,20 @@ export default function NavLinks() {
     <nav className="app-nav" aria-label="Primary navigation">
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
+        const resolvedHref =
+          item.href === '__PORTAL__'
+            ? `${API_BASE_URL}/widget-demo?tenant=${encodeURIComponent(tenantKey)}`
+            : item.href;
         const isActive =
-          item.href === '/'
+          resolvedHref === '/'
             ? pathname === '/'
-            : !item.href.startsWith('http') &&
-              (pathname === item.href || pathname?.startsWith(item.href + '/'));
+            : !resolvedHref.startsWith('http') &&
+              (pathname === resolvedHref || pathname?.startsWith(resolvedHref + '/'));
 
         return (
           <Link
-            key={item.href}
-            href={item.href}
+            key={item.label}
+            href={resolvedHref}
             className={`app-nav-link${isActive ? ' app-nav-link-active' : ''}`}
           >
             {isActive && (
