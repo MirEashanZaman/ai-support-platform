@@ -6,8 +6,9 @@ export function getApiBaseUrl(): string {
     .replace(/\/+$/, '');
   if (!raw) return 'http://localhost:4000';
   if (/^https?:\/\//i.test(raw)) return raw;
-  const protocol = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(raw)
-    ? 'http://'
-    : 'https://';
-  return `${protocol}${raw}`;
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(raw)) {
+    return `http://${raw}`;
+  }
+  const host = raw.includes('.') ? raw : `${raw}.onrender.com`;
+  return `https://${host}`;
 }
