@@ -1,8 +1,8 @@
 import axios from 'axios';
 import { z } from 'zod';
+import { getApiBaseUrl } from './api-url';
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+const API_BASE_URL = getApiBaseUrl();
 
 const STORAGE_TOKEN_KEY = 'ai_support_access_token';
 const STORAGE_TENANT_ID_KEY = 'ai_support_tenant_id';
