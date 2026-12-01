@@ -63,7 +63,7 @@ export default function AppsInstallPage() {
         >
           <div style={{ maxWidth: 620, display: 'grid', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <MonitorSmartphone size={18} strokeWidth={1.7} color="var(--accent)" />
+              <MonitorSmartphone size={16} strokeWidth={1.5} color="var(--text-secondary)" />
               <h2 className="card-title">Instant one-click install (PWA)</h2>
             </div>
             <p className="card-desc" style={{ margin: 0 }}>
@@ -87,10 +87,10 @@ export default function AppsInstallPage() {
         }}
       >
         <StaggerCard className="card">
-          <div style={{ display: 'grid', gap: 14 }}>
+          <div style={{ display: 'grid', gap: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Laptop size={18} strokeWidth={1.7} color="var(--text-primary)" />
+                <Laptop size={16} strokeWidth={1.5} color="var(--text-secondary)" />
                 <h2 className="card-title">Dedicated desktop app</h2>
               </div>
               <span className="sig-tag sig-tag-accent">Electron</span>
@@ -149,10 +149,10 @@ export default function AppsInstallPage() {
         </StaggerCard>
 
         <StaggerCard className="card">
-          <div style={{ display: 'grid', gap: 14 }}>
+          <div style={{ display: 'grid', gap: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Smartphone size={18} strokeWidth={1.7} color="var(--text-primary)" />
+                <Smartphone size={16} strokeWidth={1.5} color="var(--text-secondary)" />
                 <h2 className="card-title">Dedicated mobile app</h2>
               </div>
               <span className="sig-tag sig-tag-accent">Capacitor</span>
