@@ -161,7 +161,7 @@ export class AuthService {
 
     let payload: { sub: string; tenantId: string; email: string; role: Role };
     try {
-      const refreshSecret = this.configService.get<string>(
+      const refreshSecret = this.getJwtSecret(
         'JWT_REFRESH_SECRET',
         'dev-refresh-secret-do-not-use-in-prod',
       );
@@ -227,14 +227,28 @@ export class AuthService {
     });
   }
 
+  private getJwtSecret(
+    key: 'JWT_ACCESS_SECRET' | 'JWT_REFRESH_SECRET',
+    devFallback: string,
+  ): string {
+    const configured = this.configService.get<string>(key);
+    if (configured && configured.trim().length > 0) {
+      return configured;
+    }
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(`${key} must be configured in production`);
+    }
+    return devFallback;
+  }
+
   private async issueTokens(
     user: Pick<UserEntity, 'id' | 'tenantId' | 'email' | 'role'>,
   ): Promise<{ accessToken: string; refreshToken: string }> {
-    const accessSecret = this.configService.get<string>(
+    const accessSecret = this.getJwtSecret(
       'JWT_ACCESS_SECRET',
       'dev-access-secret-do-not-use-in-prod',
     );
-    const refreshSecret = this.configService.get<string>(
+    const refreshSecret = this.getJwtSecret(
       'JWT_REFRESH_SECRET',
       'dev-refresh-secret-do-not-use-in-prod',
     );
