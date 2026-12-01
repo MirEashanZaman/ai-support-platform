@@ -41,15 +41,39 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
+  private async findUserByEmailWithRls(
+    manager: import('typeorm').EntityManager,
+    normalizedEmail: string,
+    tenantKey?: string,
+  ): Promise<UserEntity | null> {
+    const tenantRepo = manager.getRepository(TenantEntity);
+    const tenants = tenantKey
+      ? await tenantRepo.find({ where: { tenantKey } })
+      : await tenantRepo.find();
+
+    for (const tenant of tenants) {
+      await this.rlsTransaction.applyTenantContext(manager, tenant.id);
+      const user = await manager
+        .getRepository(UserEntity)
+        .findOne({ where: { email: normalizedEmail } });
+      if (user) {
+        user.tenant = tenant;
+        return user;
+      }
+    }
+    return null;
+  }
+
   async signup(dto: SignupDto): Promise<AuthTokensResult> {
     const normalizedEmail = dto.email.trim().toLowerCase();
     const tenantKey = this.generateTenantKey(dto.businessName);
     const passwordHash = await hashSecret(dto.password);
 
     return this.dataSource.transaction(async (manager) => {
-      const existingUser = await manager
-        .getRepository(UserEntity)
-        .findOne({ where: { email: normalizedEmail } });
+      const existingUser = await this.findUserByEmailWithRls(
+        manager,
+        normalizedEmail,
+      );
       if (existingUser) {
         throw new ConflictException('An account with this email already exists');
       }
@@ -101,16 +125,7 @@ export class AuthService {
     const normalizedEmail = dto.email.trim().toLowerCase();
 
     const matchedUser = await this.dataSource.transaction(async (manager) => {
-      const qb = manager
-        .getRepository(UserEntity)
-        .createQueryBuilder('u')
-        .innerJoinAndSelect('u.tenant', 't')
-        .where('u.email = :email', { email: normalizedEmail });
-
-      if (dto.tenantKey) {
-        qb.andWhere('t.tenant_key = :tenantKey', { tenantKey: dto.tenantKey });
-      }
-      return qb.getOne();
+      return this.findUserByEmailWithRls(manager, normalizedEmail, dto.tenantKey);
     });
 
     if (!matchedUser || !matchedUser.tenant) {
