@@ -5,9 +5,12 @@ import {
   Injectable,
   Module,
   NotFoundException,
+  Optional,
   Param,
   Post,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtModule, JwtService } from '@nestjs/jwt';
 import {
   ConnectedSocket,
   MessageBody,
@@ -44,11 +47,51 @@ export class HandoffGateway {
   @WebSocketServer()
   server?: Server;
 
+  constructor(
+    @Optional() private readonly jwtService?: JwtService,
+    @Optional() private readonly configService?: ConfigService,
+  ) {}
+
   @SubscribeMessage('joinTenantInbox')
-  handleJoinTenantInbox(
-    @MessageBody() payload: { tenantId: string },
+  async handleJoinTenantInbox(
+    @MessageBody() payload: { tenantId?: string },
     @ConnectedSocket() client: Socket,
   ) {
+    if (this.jwtService) {
+      const authToken =
+        (client.handshake?.auth?.token as string | undefined) ||
+        (
+          client.handshake?.headers?.authorization as string | undefined
+        )?.replace(/^Bearer\s+/i, '');
+      if (!authToken) {
+        return { error: 'Unauthorized' };
+      }
+      try {
+        const secret =
+          this.configService?.get<string>('JWT_ACCESS_SECRET') ||
+          (process.env.NODE_ENV === 'production'
+            ? ''
+            : 'dev-access-secret-do-not-use-in-prod');
+        if (!secret) {
+          return { error: 'Unauthorized' };
+        }
+        const claims = await this.jwtService.verifyAsync<{ tenantId?: string }>(
+          authToken,
+          { secret },
+        );
+        if (
+          !claims?.tenantId ||
+          (payload?.tenantId && payload.tenantId !== claims.tenantId)
+        ) {
+          return { error: 'Forbidden' };
+        }
+        client.join(`tenant:${claims.tenantId}`);
+        return { joined: claims.tenantId };
+      } catch {
+        return { error: 'Unauthorized' };
+      }
+    }
+
     if (payload?.tenantId) {
       client.join(`tenant:${payload.tenantId}`);
     }
@@ -292,6 +335,7 @@ export class HandoffController {
 }
 
 @Module({
+  imports: [JwtModule.register({})],
   controllers: [HandoffController],
   providers: [HandoffService, HandoffGateway],
   exports: [HandoffService, HandoffGateway],
