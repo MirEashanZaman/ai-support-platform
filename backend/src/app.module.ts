@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Module, Req } from '@nestjs/common';
+import { Controller, Get, Header, Module, Query, Req } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -65,7 +65,8 @@ export class WidgetStaticController {
   @Public()
   @Get('widget-demo')
   @Header('Content-Type', 'text/html; charset=utf-8')
-  getWidgetDemoHtml(@Req() req: Request): string {
+  getWidgetDemoHtml(@Req() req: Request, @Query('tenant') tenant?: string): string {
+    const activeTenant = tenant === 'city-clinic' ? 'city-clinic' : 'oil-supply';
     const forwardedProto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim();
     const requestOrigin = req.get('host')
       ? `${forwardedProto || req.protocol || 'http'}://${req.get('host')}`
@@ -80,6 +81,7 @@ export class WidgetStaticController {
     );
     const html = readFileSync(resolve(process.cwd(), '../widget/demo.html'), 'utf8');
     return html
+      .replace('data-tenant-key="oil-supply"', `data-tenant-key="${activeTenant}"`)
       .replace('src="./src/widget.js"', `src="${apiUrl}/widget.js"`)
       .replace(/http:\/\/localhost:4000/g, apiUrl)
       .replace(/http:\/\/localhost:3000/g, dashboardUrl);
