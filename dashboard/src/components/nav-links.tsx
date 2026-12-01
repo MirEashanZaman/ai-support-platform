@@ -15,10 +15,9 @@ import {
   Plus,
 } from 'lucide-react';
 import { SPRING_SNAPPY } from './motion-primitives';
+import { getApiBaseUrl } from '../lib/api-url';
 
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
-).replace(/\/+$/, '');
+const API_BASE_URL = getApiBaseUrl();
 
 const NAV_ITEMS = [
   { href: '/', label: 'Overview', icon: LayoutDashboard },
