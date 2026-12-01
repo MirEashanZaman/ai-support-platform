@@ -17,7 +17,7 @@ export class RlsTransactionService {
     }
     try {
       const rows = await manager.query(
-        `SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'app_tenant_user' LIMIT 1;`,
+        `SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'app_tenant_user' AND pg_has_role(current_user, 'app_tenant_user', 'SET') LIMIT 1;`,
       );
       this.hasAppTenantRole = Array.isArray(rows) && rows.length > 0;
     } catch {
