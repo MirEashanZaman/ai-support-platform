@@ -154,6 +154,37 @@ textarea:focus-visible {
   gap: 7px;
 }
 
+.app-tenant-switcher {
+  height: 32px;
+  padding: 0 10px;
+  margin-left: 4px;
+  border-radius: var(--radius-md);
+  background: var(--bg-nav-hover);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-on-dark);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.app-tenant-select {
+  background: transparent;
+  border: none;
+  color: var(--text-on-dark);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  padding-right: 4px;
+}
+
+.app-tenant-select option {
+  background: #141415;
+  color: #f4f4f5;
+}
+
 .spotlight-card {
   position: relative;
   overflow: hidden;
