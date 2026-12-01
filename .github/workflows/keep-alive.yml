@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Ping backend API health endpoint
         run: |
-          curl -fsS --max-time 60 --retry 2 --retry-delay 5 https://ai-support-platform-api.onrender.com/health
+          curl -fsS --max-time 60 --retry 2 --retry-delay 5 https://ai-support-platform-api-w81t.onrender.com/health
 
       - name: Ping dashboard service
         run: |
