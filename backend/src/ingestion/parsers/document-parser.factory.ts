@@ -121,12 +121,67 @@ export class MarkdownDocumentParser implements DocumentParser {
 }
 
 export class UrlDocumentParser implements DocumentParser {
+  static assertSafePublicUrl(rawUrl: string): URL {
+    let parsed: URL;
+    try {
+      parsed = new URL(rawUrl);
+    } catch {
+      throw new BadRequestException('Invalid source URL format');
+    }
+
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw new BadRequestException(
+        'Only http:// and https:// URLs are allowed for document ingestion',
+      );
+    }
+
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    const blockedHosts = new Set([
+      'localhost',
+      '0.0.0.0',
+      '127.0.0.1',
+      '::1',
+      'metadata.google.internal',
+    ]);
+
+    const isPrivateIpv4 =
+      /^127\./.test(host) ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^0\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+
+    const isPrivateIpv6 =
+      host === '::1' ||
+      host.startsWith('fc') ||
+      host.startsWith('fd') ||
+      host.startsWith('fe80:');
+
+    if (
+      blockedHosts.has(host) ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      isPrivateIpv4 ||
+      isPrivateIpv6
+    ) {
+      throw new BadRequestException(
+        'Blocked private or internal network URL (SSRF protection)',
+      );
+    }
+
+    return parsed;
+  }
+
   async parse(input: DocumentParserInput): Promise<ParsedDocumentOutput> {
     let htmlOrText = input.rawText ?? '';
 
     if (!htmlOrText && input.sourceUrl) {
-      const response = await fetch(input.sourceUrl, {
+      const safeUrl = UrlDocumentParser.assertSafePublicUrl(input.sourceUrl);
+      const response = await fetch(safeUrl.toString(), {
         headers: { 'User-Agent': 'AISupportPlatformBot/1.0' },
+        redirect: 'error',
+        signal: AbortSignal.timeout(8000),
       });
       if (!response.ok) {
         throw new BadRequestException(
