@@ -59,3 +59,14 @@ Every push and pull request to `main` executes five automated security gates:
 ## 5. Executive Security Summary Statement
 
 > *"Automated SAST (`CodeQL`), SCA (`npm audit` + `Dependabot`), secret scanning (`Gitleaks`), container scanning (`Trivy`), and DAST (`OWASP ZAP`) scans run in CI on every push. A manual penetration test against the OWASP Web Top 10 and OWASP LLM Top 10 identified 6 issues — all remediated and locked in with automated regression tests."*
+
+
+---
+
+## Recent AppSec Hardening Controls (v1.1)
+
+- **WebSocket JWT Room Isolation (`HandoffGateway`):** `joinTenantInbox` verifies the signed JWT from `client.handshake.auth.token` (or `Authorization: Bearer`) and enforces `claims.tenantId`, preventing cross-tenant Socket.io eavesdropping (OWASP A01).
+- **OWASP A10 SSRF Protection (`UrlDocumentParser.assertSafePublicUrl`):** Enforces `http:`/`https:` schemes, blocks private/loopback/cloud-metadata ranges (`127.*`, `10.*`, `172.16-31.*`, `192.168.*`, `169.254.*`, `localhost`, `*.local`, `*.internal`, IPv6 `::1`/`fc00::`/`fe80::`), sets `redirect: 'error'`, and applies an 8-second `AbortSignal.timeout(8000)`.
+- **Fail-Closed Production JWT Secrets (`AuthService.getJwtSecret`):** Throws on startup/signing if `JWT_ACCESS_SECRET` or `JWT_REFRESH_SECRET` is omitted when `NODE_ENV=production`.
+- **Widget CSS-Injection Defense (`widget/src/widget.js`):** Strictly validates `primaryColor` against `/^#[0-9a-fA-F]{3,8}$/` before Shadow-DOM stylesheet interpolation.
+- **Dashboard HTTP Security Headers (`dashboard/next.config.mjs`):** Adds `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and `poweredByHeader: false`.
