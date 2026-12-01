@@ -31,3 +31,7 @@ Thumbs.db
 *.swp
 *.swo
 *.tsbuildinfo
+
+.agents/
+.claude/
+agency-agents/
