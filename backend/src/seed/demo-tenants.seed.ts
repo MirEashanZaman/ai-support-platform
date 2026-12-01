@@ -104,27 +104,34 @@ export class DemoTenantsBootstrapService implements OnApplicationBootstrap {
       const defaultPasswordHash = await hashSecret('Password123!');
 
       for (const dataset of datasets) {
-        const existing = await tenantRepo.findOne({
+        let tenant = await tenantRepo.findOne({
           where: { tenantKey: dataset.tenantKey },
         });
-        if (existing) {
-          continue;
+        if (tenant) {
+          const existingUsers = await this.rlsTransaction.runWithTenant(
+            tenant.id,
+            async (manager) => manager.getRepository(UserEntity).count(),
+          );
+          if (existingUsers > 0) {
+            continue;
+          }
+        } else {
+          tenant = await tenantRepo.save(
+            tenantRepo.create({
+              name: dataset.tenantName,
+              tenantKey: dataset.tenantKey,
+              plan: 'pro',
+              monthlyQuota: 1000,
+              allowedOrigins: ['*'],
+              widgetConfig: {
+                botName: `${dataset.tenantName} AI Support`,
+                primaryColor:
+                  dataset.tenantKey === 'oil-supply' ? '#1d4ed8' : '#059669',
+                welcomeMessage: `Ask a question about ${dataset.tenantName} documents and policies.`,
+              },
+            }),
+          );
         }
-        const tenant = await tenantRepo.save(
-          tenantRepo.create({
-            name: dataset.tenantName,
-            tenantKey: dataset.tenantKey,
-            plan: 'pro',
-            monthlyQuota: 1000,
-            allowedOrigins: ['*'],
-            widgetConfig: {
-              botName: `${dataset.tenantName} AI Support`,
-              primaryColor:
-                dataset.tenantKey === 'oil-supply' ? '#2563eb' : '#059669',
-              welcomeMessage: `Hi! Welcome to ${dataset.tenantName} support. Ask me anything about our policies or FAQs!`,
-            },
-          }),
-        );
 
         await this.rlsTransaction.runWithTenant(tenant.id, async (manager) => {
           const userRepo = manager.getRepository(UserEntity);
