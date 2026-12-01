@@ -1,7 +1,7 @@
 import { io, Socket } from 'socket.io-client';
+import { getApiBaseUrl } from './api-url';
 
-const REALTIME_URL =
-  (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000') + '/realtime';
+const REALTIME_URL = `${getApiBaseUrl()}/realtime`;
 
 export interface InboxRealtimeHandlers {
   onEscalated?: (payload: {
