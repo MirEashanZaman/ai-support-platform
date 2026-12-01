@@ -1,0 +1,25 @@
+name: Keep Live Services Warm
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-alive-ping
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping backend API health endpoint
+        run: |
+          curl -fsS --max-time 60 --retry 2 --retry-delay 5 https://ai-support-platform-api.onrender.com/health
+
+      - name: Ping dashboard service
+        run: |
+          curl -fsS --max-time 60 --retry 2 --retry-delay 5 -o /dev/null -w "Dashboard HTTP %{http_code}\n" https://ai-support-platform-dashboard.onrender.com/architecture
