@@ -7,6 +7,7 @@ import { motion } from 'motion/react';
 import {
   BarChart3,
   Building2,
+  Download,
   FileText,
   Globe,
   Inbox,
@@ -16,6 +17,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { SPRING_SNAPPY } from './motion-primitives';
+import { NavInstallButton } from './pwa-install';
 import { getApiBaseUrl } from '../lib/api-url';
 import {
   getStoredTenantInfo,
@@ -31,6 +33,7 @@ const NAV_ITEMS = [
   { href: '/inbox', label: 'Inbox', icon: Inbox },
   { href: '/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/architecture', label: 'Architecture', icon: Layers },
+  { href: '/apps', label: 'Apps', icon: Download },
   { href: `${API_BASE_URL}/widget-demo`, label: 'Customer portal', icon: Globe },
   { href: '/login', label: 'Sign in', icon: LogIn },
 ];
@@ -106,6 +109,7 @@ export default function NavLinks() {
           </select>
         </label>
       )}
+      <NavInstallButton />
       <Link href="/signup" className="app-nav-cta">
         <Plus size={14} strokeWidth={2} style={{ marginRight: 5 }} />
         <span>New workspace</span>
