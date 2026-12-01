@@ -1,8 +1,9 @@
-import { Controller, Get, Header, Module } from '@nestjs/common';
+import { Controller, Get, Header, Module, Req } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { Request } from 'express';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { AnalyticsModule } from './analytics/analytics.module';
@@ -38,12 +39,24 @@ export class HealthController {
   }
 }
 
+function normalizeExternalUrl(value: string | undefined, fallback: string): string {
+  const raw = (value || fallback).trim().replace(/\/+$/, '');
+  if (!raw) return fallback;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const protocol = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(raw)
+    ? 'http://'
+    : 'https://';
+  return `${protocol}${raw}`;
+}
+
 @ApiExcludeController()
 @Controller()
 export class WidgetStaticController {
   @Public()
   @Get('widget.js')
   @Header('Content-Type', 'application/javascript; charset=utf-8')
+  @Header('Cross-Origin-Resource-Policy', 'cross-origin')
+  @Header('Cache-Control', 'public, max-age=300')
   getWidgetJs(): string {
     return readFileSync(resolve(process.cwd(), '../widget/src/widget.js'), 'utf8');
   }
@@ -51,9 +64,19 @@ export class WidgetStaticController {
   @Public()
   @Get('widget-demo')
   @Header('Content-Type', 'text/html; charset=utf-8')
-  getWidgetDemoHtml(): string {
-    const apiUrl = (process.env.PUBLIC_API_URL || 'http://localhost:4000').replace(/\/+$/, '');
-    const dashboardUrl = (process.env.PUBLIC_DASHBOARD_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  getWidgetDemoHtml(@Req() req: Request): string {
+    const forwardedProto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim();
+    const requestOrigin = req.get('host')
+      ? `${forwardedProto || req.protocol || 'http'}://${req.get('host')}`
+      : 'http://localhost:4000';
+    const apiUrl = normalizeExternalUrl(
+      process.env.PUBLIC_API_URL,
+      requestOrigin,
+    );
+    const dashboardUrl = normalizeExternalUrl(
+      process.env.PUBLIC_DASHBOARD_URL || process.env.FRONTEND_URL,
+      'http://localhost:3000',
+    );
     const html = readFileSync(resolve(process.cwd(), '../widget/demo.html'), 'utf8');
     return html
       .replace('src="./src/widget.js"', `src="${apiUrl}/widget.js"`)
