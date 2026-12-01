@@ -100,15 +100,16 @@ export class DemoTenantsBootstrapService implements OnApplicationBootstrap {
 
     try {
       const tenantRepo = this.dataSource.getRepository(TenantEntity);
-      const existingCount = await tenantRepo.count();
-      if (existingCount > 0) {
-        return;
-      }
-
       const datasets = DemoTenantsSeeder.loadSampleDatasets();
       const defaultPasswordHash = await hashSecret('Password123!');
 
       for (const dataset of datasets) {
+        const existing = await tenantRepo.findOne({
+          where: { tenantKey: dataset.tenantKey },
+        });
+        if (existing) {
+          continue;
+        }
         const tenant = await tenantRepo.save(
           tenantRepo.create({
             name: dataset.tenantName,
