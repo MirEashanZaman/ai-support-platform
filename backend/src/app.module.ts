@@ -54,6 +54,19 @@ function normalizeExternalUrl(value: string | undefined, fallback: string): stri
 @Controller()
 export class WidgetStaticController {
   @Public()
+  @Get()
+  getRootStatus() {
+    return {
+      status: 'ok',
+      service: 'ai-support-platform-backend',
+      health: '/health',
+      docs: '/api-docs',
+      widgetDemo: '/widget-demo',
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  @Public()
   @Get('widget.js')
   @Header('Content-Type', 'application/javascript; charset=utf-8')
   @Header('Cross-Origin-Resource-Policy', 'cross-origin')
